@@ -64,8 +64,15 @@ def _call_openai(messages, config, temperature, max_tokens) -> str:
         with urllib.request.urlopen(req, timeout=120) as resp:
             data = json.loads(resp.read())
             return data["choices"][0]["message"]["content"]
+    except urllib.error.HTTPError as e:
+        body = ""
+        try:
+            body = e.read().decode()[:200]
+        except:
+            pass
+        return f"[LLM Error] HTTP {e.code}: {body}"
     except Exception as e:
-        return f"[LLM 调用失败] {e}"
+        return f"[LLM Error] {e}"
 
 
 def _call_local(messages, config, temperature, max_tokens) -> str:
@@ -87,8 +94,13 @@ def _call_local(messages, config, temperature, max_tokens) -> str:
         with urllib.request.urlopen(req, timeout=300) as resp:
             data = json.loads(resp.read())
             return data["choices"][0]["message"]["content"]
+    except urllib.error.HTTPError as e:
+        body = ""
+        try: body = e.read().decode()[:200]
+        except: pass
+        return f"[LLM Error] HTTP {e.code}: {body}"
     except Exception as e:
-        return f"[LLM 调用失败] {e}"
+        return f"[LLM Error] {e}"
 
 
 def _call_anthropic(messages, config, temperature, max_tokens) -> str:
@@ -125,8 +137,13 @@ def _call_anthropic(messages, config, temperature, max_tokens) -> str:
         with urllib.request.urlopen(req, timeout=120) as resp:
             data = json.loads(resp.read())
             return data["content"][0]["text"]
+    except urllib.error.HTTPError as e:
+        body = ""
+        try: body = e.read().decode()[:200]
+        except: pass
+        return f"[LLM Error] HTTP {e.code}: {body}"
     except Exception as e:
-        return f"[LLM 调用失败] {e}"
+        return f"[LLM Error] {e}"
 
 
 def _mock_llm(messages) -> str:
@@ -255,7 +272,11 @@ def generate_deep_read(paper: dict, config: Optional[dict] = None) -> str:
         abstract=paper.get("abstract", ""),
     )
 
-    html = llm_chat([{"role": "user", "content": prompt}], config, max_tokens=8192)
+    html = llm_chat([{"role": "user", "content": prompt}], config, max_tokens=4096)
+
+    # If LLM returned an error message, wrap it nicely
+    if html.startswith("[LLM") or html.startswith("[Error"):
+        return f'<section><h2>Error</h2><p style="color:#f85149">{html}</p></section>'
 
     # Clean up possible markdown code block wrapping
     html = html.strip()
