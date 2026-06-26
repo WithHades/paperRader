@@ -1,5 +1,5 @@
-"""PaperRadar PDF 论文解析
-从 PDF 提取文本，用 LLM 提取结构化元数据
+"""PaperRadar PDF paper parser
+Extract text from PDF, use LLM to extract structured metadata
 """
 import os
 import json
@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def extract_text_from_pdf(pdf_path: str, max_pages: int = 5) -> str:
-    """从 PDF 提取文本 (前 N 页)"""
+    """Extract text from PDF (first N pages)"""
     try:
         import fitz  # pymupdf
         doc = fitz.open(pdf_path)
@@ -24,7 +24,7 @@ def extract_text_from_pdf(pdf_path: str, max_pages: int = 5) -> str:
     except ImportError:
         pass
 
-    # fallback: 尝试 pdftotext 命令
+    # fallback: try pdftotext command
     try:
         import subprocess
         r = subprocess.run(
@@ -40,10 +40,10 @@ def extract_text_from_pdf(pdf_path: str, max_pages: int = 5) -> str:
 
 
 def extract_metadata_with_llm(text: str, config: dict) -> dict:
-    """用 LLM 从论文文本中提取元数据"""
+    """Use LLM to extract metadata from paper text"""
     from paperradar.summarizer import llm_chat
 
-    # 取前 3000 字作为上下文
+    # Take first 3000 characters as context
     snippet = text[:3000]
 
     prompt = f"""从以下论文文本中提取元信息。严格按 JSON 返回 (不要其他文字):
@@ -66,7 +66,7 @@ tags 可选: megakernel, fusion, DSL, codegen, compiler, GPU, Triton, tile, auto
 
     raw = llm_chat([{"role": "user", "content": prompt}], config, max_tokens=1000)
 
-    # 解析 JSON
+    # Parse JSON
     try:
         result = json.loads(raw)
     except:
@@ -80,7 +80,7 @@ tags 可选: megakernel, fusion, DSL, codegen, compiler, GPU, Triton, tile, auto
             result = {}
 
     if not result.get("title"):
-        # 从文本中猜测标题 (通常在前几行)
+        # Guess title from text (usually in the first few lines)
         lines = [l.strip() for l in text[:500].split("\n") if l.strip()]
         result["title"] = lines[0][:150] if lines else "Untitled"
 
@@ -93,19 +93,19 @@ tags 可选: megakernel, fusion, DSL, codegen, compiler, GPU, Triton, tile, auto
 
 
 def extract_metadata_simple(text: str) -> dict:
-    """简单提取 (不调用 LLM)"""
+    """Simple extraction (without LLM call)"""
     lines = [l.strip() for l in text[:1000].split("\n") if l.strip()]
     title = lines[0][:150] if lines else "Untitled"
 
-    # 猜测作者 (通常在标题后面几行)
+    # Guess authors (usually a few lines after the title)
     authors = ""
     for line in lines[1:6]:
-        # 作者行通常包含逗号分隔的名字，且不含太多大写技术词
+        # Author lines usually contain comma-separated names and few uppercase technical words
         if "," in line and len(line) < 200 and not any(w in line.lower() for w in ["abstract", "introduction", "http"]):
             authors = line
             break
 
-    # 猜测摘要
+    # Guess abstract
     abstract = ""
     abs_start = -1
     for i, line in enumerate(lines):
@@ -123,7 +123,7 @@ def extract_metadata_simple(text: str) -> dict:
                 break
         abstract = " ".join(abs_lines)[:300]
 
-    # 猜测标签
+    # Guess tags
     text_lower = text.lower()
     tags = []
     tag_keywords = {
@@ -155,12 +155,12 @@ def extract_metadata_simple(text: str) -> dict:
 
 
 def parse_uploaded_pdf(pdf_path: str, config: dict = None) -> dict:
-    """解析上传的 PDF，返回结构化元数据"""
+    """Parse uploaded PDF and return structured metadata"""
     text = extract_text_from_pdf(pdf_path)
     if not text:
         return {"title": "Untitled", "error": "无法提取 PDF 文本"}
 
-    # 尝试 LLM 提取
+    # Try LLM extraction
     if config and config.get("llm", {}).get("provider") != "mock":
         try:
             return extract_metadata_with_llm(text, config)

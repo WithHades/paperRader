@@ -1,5 +1,5 @@
-"""PaperRadar - AI Infra 论文追踪系统
-FastAPI 主服务: 认证 + API + 前端
+"""PaperRadar - AI Infra Paper Tracking System
+FastAPI main service: authentication + API + frontend
 """
 import os
 import sys
@@ -41,8 +41,8 @@ def save_config(config: dict):
 
 
 def get_user_config(user_id: int) -> dict:
-    """获取用户配置 (完全独立，不继承全局)
-    仅 server 配置 (host/port) 从全局读取
+    """Get user configuration (fully independent, does not inherit global)
+    Only server config (host/port) is read from global
     """
     global_cfg = load_config()
     user_cfg = models.get_all_user_config(user_id)
@@ -50,7 +50,7 @@ def get_user_config(user_id: int) -> dict:
     server_cfg = global_cfg.get("server", {"host": "0.0.0.0", "port": 8765})
     default_dashboard = f"http://localhost:{server_cfg.get('port', 8765)}"
 
-    # 基础结构 (空默认值)
+    # Base structure (empty defaults)
     merged = {
         "llm": {"provider": "openai", "openai": {"api_key": "", "base_url": "", "model": ""}, "mock": {"enabled": True}},
         "search_queries": [],
@@ -68,7 +68,7 @@ def get_user_config(user_id: int) -> dict:
         "server": global_cfg.get("server", {"host": "0.0.0.0", "port": 8765}),
     }
 
-    # 用用户保存的配置覆盖
+    # Override with user-saved configuration
     for key in ["llm", "notifications", "sources"]:
         if key in user_cfg:
             _deep_merge(merged[key], user_cfg[key])
@@ -142,10 +142,10 @@ def _deep_merge(base: dict, override: dict):
             base[k] = v
 
 
-# ============ 认证依赖 ============
+# ============ Authentication Dependencies ============
 
 def get_current_user(request: Request) -> Optional[dict]:
-    """从 cookie 或 header 获取当前用户"""
+    """Get current user from cookie or header"""
     token = request.cookies.get("token")
     if not token:
         auth_header = request.headers.get("Authorization", "")
@@ -161,7 +161,7 @@ def get_current_user(request: Request) -> Optional[dict]:
 
 
 def require_user(request: Request) -> dict:
-    """要求登录"""
+    """Require login"""
     user = get_current_user(request)
     if not user:
         raise HTTPException(401, "请先登录")
@@ -171,14 +171,14 @@ def require_user(request: Request) -> dict:
 
 
 def require_admin(request: Request) -> dict:
-    """要求管理员权限"""
+    """Require admin privileges"""
     user = require_user(request)
     if not user.get("is_admin"):
         raise HTTPException(403, "需要管理员权限")
     return user
 
 
-# ============ 定时推送 ============
+# ============ Scheduled Push ============
 
 _scheduler_running = False
 
@@ -190,7 +190,7 @@ def _scheduler_loop():
 
     while _scheduler_running:
         try:
-            # 获取所有用户
+            # Get all users
             conn = models.get_db()
             users = conn.execute("SELECT id FROM users").fetchall()
             conn.close()
@@ -233,11 +233,11 @@ def start_scheduler():
 async def lifespan(app: FastAPI):
     models.init_db()
     print(f"[PaperRadar] Database ready at {models.DB_PATH}")
-    # 自动创建 root 管理员
+    # Auto-create root admin
     if not models.get_user_by_username("root"):
         password_hash = auth.hash_password("root1234")
         models.create_user("root", password_hash, "管理员")
-        # 设置 is_admin
+        # Set is_admin
         conn = models.get_db()
         conn.execute("UPDATE users SET is_admin=1 WHERE username='root'")
         conn.commit()
@@ -251,7 +251,7 @@ app = FastAPI(title="PaperRadar", version="2.0.0", lifespan=lifespan)
 CONFIG = load_config()
 
 
-# ============ 认证 API ============
+# ============ Auth API ============
 
 class RegisterRequest(BaseModel):
     username: str
@@ -302,7 +302,7 @@ def api_me(user=Depends(require_user)):
             "is_admin": bool(user.get("is_admin"))}
 
 
-# ============ 论文 API ============
+# ============ Papers API ============
 
 @app.get("/api/papers")
 def api_get_papers(
@@ -416,7 +416,7 @@ async def api_upload_paper(request: Request, user=Depends(require_user)):
         raise HTTPException(500, f"解析失败: {str(e)}")
 
 
-# ============ 精读 API ============
+# ============ Deep Read API ============
 
 @app.post("/api/papers/{arxiv_id}/deep-read")
 def api_generate_deep_read(arxiv_id: str, user=Depends(require_user)):
@@ -437,7 +437,7 @@ def api_get_deep_read(arxiv_id: str, user=Depends(require_user)):
     return {"html": paper.get("deep_read_html", ""), "generated_at": paper.get("deep_read_generated_at", "")}
 
 
-# ============ 聊天 API ============
+# ============ Chat API ============
 
 class ChatRequest(BaseModel):
     message: str
@@ -461,7 +461,7 @@ def api_get_chat_history(arxiv_id: str, user=Depends(require_user)):
     return {"messages": history}
 
 
-# ============ 通知 API ============
+# ============ Notification API ============
 
 class NotifyTestRequest(BaseModel):
     channel: str
@@ -504,7 +504,7 @@ def api_notification_status(user=Depends(require_user)):
     }
 
 
-# ============ 配置 API (per-user) ============
+# ============ Config API (per-user) ============
 
 @app.get("/api/config")
 def api_get_config(user=Depends(require_user)):
@@ -529,14 +529,14 @@ class ConfigUpdate(BaseModel):
 
 @app.put("/api/config")
 def api_update_config(req: ConfigUpdate, user=Depends(require_user)):
-    # 保存用户级配置
+    # Save user-level configuration
     user_cfg = {}
     new = req.config
 
     for key in ["llm", "notifications", "sources"]:
         if key in new:
             user_cfg[key] = new[key]
-            # 脱敏字段不覆盖
+            # Don't overwrite masked fields
             if key == "llm":
                 for p in user_cfg[key]:
                     if isinstance(user_cfg[key][p], dict):
@@ -553,7 +553,7 @@ def api_update_config(req: ConfigUpdate, user=Depends(require_user)):
     return {"ok": True}
 
 
-# ============ 管理员 API ============
+# ============ Admin API ============
 
 @app.get("/api/admin/users")
 def api_admin_list_users(user=Depends(require_admin)):
@@ -601,7 +601,7 @@ def serve_admin_page():
     return _serve_html("admin.html")
 
 
-# ============ 前端页面 ============
+# ============ Frontend Pages ============
 
 @app.get("/", response_class=HTMLResponse)
 def serve_index():

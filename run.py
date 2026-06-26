@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PaperRadar 启动入口"""
+"""PaperRadar startup entry"""
 import uvicorn
 from paperradar.app import app, load_config
 

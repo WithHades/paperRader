@@ -1,2 +1,2 @@
-"""PaperRadar - AI Infra 论文追踪 & 智能摘要系统"""
+"""PaperRadar - AI Infra Paper Tracking & Intelligent Summary System"""
 __version__ = "2.8.0"

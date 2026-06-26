@@ -1,5 +1,5 @@
-"""PaperRadar 多源内容抓取器
-支持: arXiv 论文 / GitHub 仓库 / HuggingFace 模型&数据集 / HackerNews / RSS
+"""PaperRadar multi-source content fetcher
+Supports: arXiv papers / GitHub repos / HuggingFace models & datasets / HackerNews / RSS
 """
 import urllib.request
 import urllib.parse
@@ -11,7 +11,7 @@ from typing import Optional
 from datetime import datetime, timedelta
 
 
-# ============ 通用工具 ============
+# ============ Common Utilities ============
 
 def _fetch_url(url: str, headers: dict = None, timeout: int = 30) -> bytes:
     h = {"User-Agent": "PaperRadar/1.0"}
@@ -30,7 +30,7 @@ NS = {"a": "http://www.w3.org/2005/Atom"}
 
 
 def search_arxiv(query: str, max_results: int = 10) -> list[dict]:
-    """搜索 arXiv 论文"""
+    """Search arXiv papers"""
     params = urllib.parse.urlencode({
         "search_query": f"all:{query}",
         "max_results": max_results,
@@ -68,7 +68,7 @@ def search_arxiv(query: str, max_results: int = 10) -> list[dict]:
 
 
 def fetch_arxiv(queries: list[str], max_per_query: int = 10) -> list[dict]:
-    """批量搜索 arXiv"""
+    """Batch search arXiv"""
     seen = set()
     all_items = []
     for i, q in enumerate(queries):
@@ -90,7 +90,7 @@ GITHUB_API = "https://api.github.com"
 
 def search_github_repos(query: str, max_results: int = 10, sort: str = "updated",
                          language: str = "", created_after: str = "") -> list[dict]:
-    """搜索 GitHub 仓库"""
+    """Search GitHub repositories"""
     q_parts = [query]
     if language:
         q_parts.append(f"language:{language}")
@@ -131,7 +131,7 @@ def search_github_repos(query: str, max_results: int = 10, sort: str = "updated"
 
 
 def fetch_github(config: dict) -> list[dict]:
-    """批量搜索 GitHub 仓库"""
+    """Batch search GitHub repositories"""
     queries = config.get("github_queries", [])
     if not queries:
         return []
@@ -139,7 +139,7 @@ def fetch_github(config: dict) -> list[dict]:
     seen = set()
     all_items = []
     max_per = config.get("max_per_query", 10)
-    # GitHub 限速: 认证 30req/min, 未认证 10req/min
+    # GitHub rate limit: authenticated 30req/min, unauthenticated 10req/min
     delay = 7 if not config.get("github_token") else 2
 
     for i, q_cfg in enumerate(queries):
@@ -172,7 +172,7 @@ HF_API = "https://huggingface.co/api"
 
 def search_hf_models(query: str, max_results: int = 10, sort: str = "lastModified",
                       tag: str = "") -> list[dict]:
-    """搜索 HuggingFace 模型"""
+    """Search HuggingFace models"""
     params = {"search": query, "sort": sort, "direction": "-1", "limit": max_results}
     if tag:
         params["filter"] = tag
@@ -209,7 +209,7 @@ def search_hf_models(query: str, max_results: int = 10, sort: str = "lastModifie
 
 
 def search_hf_papers(query: str, max_results: str = 10) -> list[dict]:
-    """搜索 HuggingFace Daily Papers"""
+    """Search HuggingFace Daily Papers"""
     url = f"https://huggingface.co/api/daily_papers?search={urllib.parse.quote(query)}"
     try:
         data = _fetch_url(url, timeout=20)
@@ -237,7 +237,7 @@ def search_hf_papers(query: str, max_results: str = 10) -> list[dict]:
 
 
 def fetch_huggingface(config: dict) -> list[dict]:
-    """批量搜索 HuggingFace"""
+    """Batch search HuggingFace"""
     queries = config.get("hf_queries", [])
     if not queries:
         return []
@@ -280,7 +280,7 @@ HN_API = "https://hn.algolia.com/api/v1"
 
 
 def search_hackernews(query: str, max_results: int = 10, tags: str = "story") -> list[dict]:
-    """搜索 HackerNews (via Algolia API)
+    """Search HackerNews (via Algolia API)
     tags: "story", "comment", "show_hn", "ask_hn", "front_page"
     """
     params = urllib.parse.urlencode({
@@ -328,7 +328,7 @@ def search_hackernews(query: str, max_results: int = 10, tags: str = "story") ->
 
 
 def fetch_hackernews(config: dict) -> list[dict]:
-    """批量搜索 HackerNews"""
+    """Batch search HackerNews"""
     queries = config.get("hn_queries", [])
     if not queries:
         return []
@@ -345,7 +345,7 @@ def fetch_hackernews(config: dict) -> list[dict]:
                 seen.add(item["arxiv_id"])
                 all_items.append(item)
         if i < len(queries) - 1:
-            time.sleep(1)  # Algolia: 10 req/sec 免费
+            time.sleep(1)  # Algolia: 10 req/sec free
 
     print(f"[HN] Total: {len(all_items)} unique posts")
     return all_items
@@ -354,7 +354,7 @@ def fetch_hackernews(config: dict) -> list[dict]:
 # ============ RSS/Atom ============
 
 def _parse_rss_date(date_str: str) -> str:
-    """尝试从 RSS 日期字符串中提取 YYYY-MM-DD"""
+    """Try to extract YYYY-MM-DD from RSS date string"""
     if not date_str:
         return ""
     import email.utils
@@ -364,7 +364,7 @@ def _parse_rss_date(date_str: str) -> str:
             return f"{parsed[0]:04d}-{parsed[1]:02d}-{parsed[2]:02d}"
     except:
         pass
-    # 尝试常见格式
+    # Try common formats
     for fmt in ["%Y-%m-%dT%H:%M:%S", "%Y-%m-%d", "%a, %d %b %Y"]:
         try:
             from datetime import datetime
@@ -375,16 +375,16 @@ def _parse_rss_date(date_str: str) -> str:
 
 
 def parse_rss_feed(xml_bytes: bytes, feed_url: str) -> list[dict]:
-    """解析 RSS/Atom XML"""
+    """Parse RSS/Atom XML"""
     root = ET.fromstring(xml_bytes)
     items = []
 
-    # 检测 RSS vs Atom
+    # Detect RSS vs Atom
     ns = {"atom": "http://www.w3.org/2005/Atom"}
     tag = root.tag.lower()
 
     if "feed" in tag:
-        # Atom 格式
+        # Atom format
         for entry in root.findall("atom:entry", ns):
             title_el = entry.find("atom:title", ns)
             title = title_el.text.strip() if title_el is not None and title_el.text else ""
@@ -418,7 +418,7 @@ def parse_rss_feed(xml_bytes: bytes, feed_url: str) -> list[dict]:
                     "extra": json.dumps({"feed_url": feed_url}),
                 })
     else:
-        # RSS 2.0 格式
+        # RSS 2.0 format
         channel = root.find("channel")
         if channel is None:
             channel = root
@@ -459,7 +459,7 @@ def parse_rss_feed(xml_bytes: bytes, feed_url: str) -> list[dict]:
 
 
 def fetch_rss(config: dict) -> list[dict]:
-    """抓取所有配置的 RSS 源"""
+    """Fetch all configured RSS feeds"""
     feeds = config.get("rss_feeds", [])
     if not feeds:
         return []
@@ -489,14 +489,14 @@ def fetch_rss(config: dict) -> list[dict]:
     return all_items
 
 
-# ============ 统一入口 ============
+# ============ Unified Entry Point ============
 
 def fetch_all(config: dict) -> list[dict]:
-    """根据配置抓取所有源"""
+    """Fetch all sources based on configuration"""
     sources = config.get("sources", {})
     all_items = []
 
-    # arXiv (默认开启)
+    # arXiv (enabled by default)
     if sources.get("arxiv", {}).get("enabled", True):
         queries = config.get("search_queries", [])
         max_per = config.get("max_papers_per_query", 10)
@@ -522,7 +522,7 @@ def fetch_all(config: dict) -> list[dict]:
 
 
 if __name__ == "__main__":
-    # 测试
+    # Test
     print("=== arXiv ===")
     for p in search_arxiv("Triton+GPU+compiler", 3):
         print(f"  [{p['arxiv_id']}] {p['title'][:60]}")

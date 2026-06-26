@@ -1,12 +1,12 @@
-# PaperRadar 配置文件
-# 复制此文件为 config.yaml 并填入你的配置
+# PaperRadar configuration file
+# Copy this file as config.yaml and fill in your configuration
 
 server:
   host: "0.0.0.0"
   port: 8765
 
-# 以下配置仅为全局默认值
-# 每个用户可在 Web 界面独立配置
+# The following settings are global defaults only
+# Each user can configure independently in the web interface
 llm:
   provider: mock  # mock / openai
   openai:

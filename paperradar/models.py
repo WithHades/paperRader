@@ -1,4 +1,4 @@
-"""PaperRadar 数据库模型"""
+"""PaperRadar database models"""
 import sqlite3
 import os
 import json
@@ -118,7 +118,7 @@ def init_db():
     conn.close()
 
 
-# ============ 用户 ============
+# ============ Users ============
 
 def create_user(username: str, password_hash: str, display_name: str = "") -> int:
     conn = get_db()
@@ -171,11 +171,11 @@ def set_user_password(user_id: int, password_hash: str):
 
 def delete_user(user_id: int):
     conn = get_db()
-    # 先清理关联数据
+    # Clean up related data first
     conn.execute("DELETE FROM chat_history WHERE user_id=?", (user_id,))
     conn.execute("DELETE FROM user_paper_state WHERE user_id=?", (user_id,))
     conn.execute("DELETE FROM user_config WHERE user_id=?", (user_id,))
-    # 解除 papers 表的外键引用
+    # Remove foreign key references in papers table
     conn.execute("UPDATE papers SET fetched_by=NULL WHERE fetched_by=?", (user_id,))
     conn.execute("UPDATE papers SET uploaded_by=NULL WHERE uploaded_by=?", (user_id,))
     conn.execute("DELETE FROM users WHERE id=?", (user_id,))
@@ -183,7 +183,7 @@ def delete_user(user_id: int):
     conn.close()
 
 
-# ============ 用户配置 ============
+# ============ User Configuration ============
 
 def get_user_config(user_id: int, key: str, default=None):
     conn = get_db()
@@ -235,7 +235,7 @@ def get_all_user_config(user_id: int) -> dict:
 
 
 def set_user_configs(user_id: int, configs: dict):
-    """批量设置用户配置"""
+    """Batch set user configuration"""
     conn = get_db()
     for key, value in configs.items():
         if isinstance(value, (dict, list)):
@@ -254,7 +254,7 @@ def set_user_configs(user_id: int, configs: dict):
     conn.close()
 
 
-# ============ 论文 ============
+# ============ Papers ============
 
 def upsert_paper(paper: dict, user_id: Optional[int] = None) -> bool:
     conn = get_db()
@@ -265,7 +265,7 @@ def upsert_paper(paper: dict, user_id: Optional[int] = None) -> bool:
         ).fetchone()
 
         if existing:
-            # 已存在: 更新内容, 如果没有归属则设置
+            # Already exists: update content, set ownership if none
             updates = """UPDATE papers SET
                     title=?, authors=?, abstract=?, summary_zh=?, summary_en=?,
                     key_contributions=?, relevance_score=?, tags=?,
@@ -319,7 +319,7 @@ def get_papers(
     conditions = []
     params = []
 
-    # 只看自己的论文
+    # Only view own papers
     if user_id is not None:
         conditions.append("p.fetched_by = ?")
         params.append(user_id)

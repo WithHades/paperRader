@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""PaperRadar 每日扫描脚本
-用法: python -m paperradar.scripts.daily_scan
+"""PaperRadar daily scan script
+Usage: python -m paperradar.scripts.daily_scan
 """
 import os
 import sys

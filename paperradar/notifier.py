@@ -1,6 +1,6 @@
-"""PaperRadar 通知模块
-支持: 飞书 (webhook) / 企业微信 (webhook) / 微信个人 claw / Server酱
-支持自定义消息模板
+"""PaperRadar notification module
+Supports: Feishu (webhook) / WeCom (webhook) / WeChat personal claw / ServerChan
+Supports custom message templates
 """
 import json
 import os
@@ -10,7 +10,7 @@ from typing import Optional
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# 默认通知模板
+# Default notification template
 DEFAULT_TEMPLATE = """📡 PaperRadar 每日推送 ({time})
 
 共 {count} 篇新论文，其中 {high_count} 篇高度相关 ⭐
@@ -51,10 +51,10 @@ def _post_json(url: str, data: dict, headers: dict = None, timeout: int = 30) ->
         return {"error": str(e)}
 
 
-# ============ 模板渲染 ============
+# ============ Template Rendering ============
 
 def _html_to_text(html: str) -> str:
-    """简单 HTML 转纯文本"""
+    """Simple HTML to plain text conversion"""
     if not html:
         return ""
     import re
@@ -68,13 +68,13 @@ def _html_to_text(html: str) -> str:
 def render_template(template: str, paper_template: str, papers: list[dict],
                     dashboard_url: str = "", base_url: str = "",
                     deep_reads: dict = None) -> str:
-    """渲染通知模板"""
+    """Render notification template"""
     now = datetime.now()
     time_str = now.strftime("%Y-%m-%d %H:%M")
 
     high_count = sum(1 for p in papers if p.get("relevance_score", 0) >= 4)
 
-    # 渲染每篇论文
+    # Render each paper
     paper_lines = []
     for i, p in enumerate(papers[:10], 1):
         rel = p.get("relevance_score", 0)
@@ -85,13 +85,13 @@ def render_template(template: str, paper_template: str, papers: list[dict],
         arxiv_id = p.get("arxiv_id", "")
         link = p.get("url", "") or f"https://arxiv.org/abs/{arxiv_id}"
 
-        # 精读页面链接
+        # Deep read page link
         if base_url and arxiv_id:
             view = f"{base_url}/paper/{arxiv_id}"
         else:
             view = link
 
-        # 精读内容 (HTML 转纯文本)
+        # Deep read content (HTML to plain text)
         deep_read_html = (deep_reads or {}).get(arxiv_id, "")
         deep_read = _html_to_text(deep_read_html) if deep_read_html else "(精读未生成)"
 
@@ -118,7 +118,7 @@ def render_template(template: str, paper_template: str, papers: list[dict],
     )
 
 
-# ============ 飞书卡片 ============
+# ============ Feishu Card ============
 
 def _build_feishu_card(papers: list[dict], dashboard_url: str = "",
                        base_url: str = "", paper_template: str = "") -> dict:
@@ -186,7 +186,7 @@ def _build_wecom_markdown(papers: list[dict], dashboard_url: str = "",
     return "\n".join(lines)
 
 
-# ============ 发送通知 ============
+# ============ Send Notifications ============
 
 def send_feishu(papers: list[dict], dashboard_url: str = "",
                 base_url: str = "", config: dict = None, deep_reads: dict = None) -> dict:
@@ -224,7 +224,7 @@ def send_claw(papers: list[dict], dashboard_url: str = "",
     if not to:
         return {"ok": False, "error": "claw 接收人未配置"}
 
-    # 用模板渲染
+    # Use template rendering
     template = notif.get("template", DEFAULT_TEMPLATE)
     paper_template = notif.get("paper_template", DEFAULT_PAPER_TEMPLATE)
     text = render_template(template, paper_template, papers, dashboard_url, base_url, deep_reads)
@@ -267,7 +267,7 @@ def send_all(papers: list[dict], dashboard_url: str = "",
     cfg = config or _load_config()
     notif = cfg.get("notifications", {})
 
-    # 获取精读内容
+    # Get deep read content
     from paperradar import models as _models
     deep_reads = {}
     for p in papers:

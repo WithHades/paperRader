@@ -1,5 +1,5 @@
-"""PaperRadar LLM 调用层
-提供: 摘要生成、精读生成、聊天对话
+"""PaperRadar LLM call layer
+Provides: summary generation, deep read generation, chat conversation
 """
 import json
 import os
@@ -8,7 +8,7 @@ from typing import Optional, Iterator
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# ============ 底层 LLM 调用 ============
+# ============ Low-level LLM Calls ============
 
 def _load_config() -> dict:
     config_path = os.path.join(ROOT, "config.yaml")
@@ -23,9 +23,9 @@ def _load_config() -> dict:
 def llm_chat(messages: list[dict], config: Optional[dict] = None,
              temperature: float = 0.3, max_tokens: int = 4096,
              stream: bool = False) -> str:
-    """统一 LLM 调用入口
+    """Unified LLM call entry point
     messages: [{"role": "system"/"user"/"assistant", "content": "..."}]
-    返回完整回复文本
+    Returns the complete reply text
     """
     if config is None:
         config = _load_config()
@@ -99,7 +99,7 @@ def _call_anthropic(messages, config, temperature, max_tokens) -> str:
         return "[错误] 未配置 Anthropic API Key"
 
     url = "https://api.anthropic.com/v1/messages"
-    # Anthropic 的 system 在顶层
+    # Anthropic's system message is at the top level
     system_msg = ""
     chat_msgs = []
     for m in messages:
@@ -134,7 +134,7 @@ def _mock_llm(messages) -> str:
     return f"[Mock 模式] 收到 {len(messages)} 条消息。最后一条: {user_msg[:100]}...请配置 LLM provider 以获取真实回复。"
 
 
-# ============ 摘要生成 ============
+# ============ Summary Generation ============
 
 SUMMARY_PROMPT = """你是一个 AI Infra 领域的研究助理。请对以下论文生成中文摘要。
 
@@ -238,10 +238,10 @@ def _mock_summary(paper: dict) -> dict:
     }
 
 
-# ============ 精读生成 ============
+# ============ Deep Read Generation ============
 
 def generate_deep_read(paper: dict, config: Optional[dict] = None) -> str:
-    """生成精读 HTML"""
+    """Generate deep read HTML"""
     if config is None:
         config = _load_config()
 
@@ -257,7 +257,7 @@ def generate_deep_read(paper: dict, config: Optional[dict] = None) -> str:
 
     html = llm_chat([{"role": "user", "content": prompt}], config, max_tokens=8192)
 
-    # 清理可能的 markdown 代码块包裹
+    # Clean up possible markdown code block wrapping
     html = html.strip()
     if html.startswith("```html"):
         html = html[7:]
@@ -301,11 +301,11 @@ def _mock_deep_read(paper: dict) -> str:
 """
 
 
-# ============ 聊天 ============
+# ============ Chat ============
 
 def chat_about_paper(arxiv_id: str, user_message: str, paper: dict,
                      chat_history: list[dict], config: Optional[dict] = None) -> str:
-    """基于论文上下文的聊天"""
+    """Chat based on paper context"""
     if config is None:
         config = _load_config()
 
@@ -316,14 +316,14 @@ def chat_about_paper(arxiv_id: str, user_message: str, paper: dict,
         system_prompt += f"\n\n精读笔记:\n{paper.get('deep_read_html','')[:3000]}"
 
     messages = [{"role": "system", "content": system_prompt}]
-    for h in chat_history[-10:]:  # 最近 10 轮
+    for h in chat_history[-10:]:  # Last 10 rounds
         messages.append({"role": h["role"], "content": h["content"]})
     messages.append({"role": "user", "content": user_message})
 
     return llm_chat(messages, config, max_tokens=2048)
 
 
-# ============ 工具函数 ============
+# ============ Utility Functions ============
 
 def _parse_json(text: str) -> Optional[dict]:
     import re
