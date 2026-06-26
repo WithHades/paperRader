@@ -52,7 +52,7 @@ def get_user_config(user_id: int) -> dict:
 
     # Base structure (empty defaults)
     merged = {
-        "llm": {"provider": "openai", "openai": {"api_key": "", "base_url": "", "model": ""}, "mock": {"enabled": True}},
+        "llm": {"provider": "openai", "openai": {"api_key": "", "base_url": "", "model": "", "max_tokens": 131072}, "mock": {"enabled": True}},
         "search_queries": [],
         "github_queries": [],
         "hf_queries": [],

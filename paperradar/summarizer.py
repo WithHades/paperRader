@@ -21,14 +21,21 @@ def _load_config() -> dict:
 
 
 def llm_chat(messages: list[dict], config: Optional[dict] = None,
-             temperature: float = 0.3, max_tokens: int = 4096,
+             temperature: float = 0.3, max_tokens: int = 0,
              stream: bool = False) -> str:
     """Unified LLM call entry point
     messages: [{"role": "system"/"user"/"assistant", "content": "..."}]
     Returns the complete reply text
+    max_tokens: 0 = use config value, fallback 131072
     """
     if config is None:
         config = _load_config()
+
+    # Read max_tokens from config if not specified
+    if max_tokens <= 0:
+        max_tokens = config.get("llm", {}).get("openai", {}).get("max_tokens", 131072)
+        if not max_tokens or max_tokens <= 0:
+            max_tokens = 131072
 
     provider = config.get("llm", {}).get("provider", "mock")
 
@@ -272,7 +279,7 @@ def generate_deep_read(paper: dict, config: Optional[dict] = None) -> str:
         abstract=paper.get("abstract", ""),
     )
 
-    html = llm_chat([{"role": "user", "content": prompt}], config, max_tokens=4096)
+    html = llm_chat([{"role": "user", "content": prompt}], config)
 
     # If LLM returned an error message, wrap it nicely
     if html.startswith("[LLM") or html.startswith("[Error"):

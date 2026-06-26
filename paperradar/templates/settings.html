@@ -126,12 +126,17 @@
         <div class="form-group">
           <label>Base URL</label>
           <input type="text" id="openai-url" placeholder="https://api.openai.com/v1">
-          <div class="hint">兼容 OpenAI API 的自定义 endpoint</div>
+          <div class="hint">OpenAI-compatible API endpoint</div>
         </div>
         <div class="form-group">
-          <label>模型</label>
+          <label>Model</label>
           <input type="text" id="openai-model" placeholder="gpt-4o-mini">
         </div>
+      </div>
+      <div class="form-group">
+        <label>Max Output Tokens</label>
+        <input type="number" id="openai-max-tokens" placeholder="131072" min="256" max="1048576" step="256">
+        <div class="hint">Maximum output length per request. Default 131072 (128K). Reduce if API has limits.</div>
       </div>
     </div>
   </div>
@@ -455,6 +460,7 @@ async function loadConfig() {
     document.getElementById('openai-key').value = llm.openai?.api_key || '';
     document.getElementById('openai-url').value = llm.openai?.base_url || '';
     document.getElementById('openai-model').value = llm.openai?.model || '';
+    document.getElementById('openai-max-tokens').value = llm.openai?.max_tokens || '';
 
     const sources = cfg.sources || {};
     document.getElementById('src-arxiv').checked = sources.arxiv?.enabled !== false;
@@ -530,7 +536,7 @@ async function saveConfig() {
       rss: {enabled: document.getElementById('src-rss').checked},
     },
     search_queries: keywords, github_queries: ghKeywords, hf_queries: hfKeywords, hn_queries: hnKeywords, rss_feeds: rssFeeds,
-    llm: {provider, openai: {api_key: document.getElementById('openai-key').value, base_url: document.getElementById('openai-url').value, model: document.getElementById('openai-model').value}, mock: {enabled: true}},
+    llm: {provider, openai: {api_key: document.getElementById('openai-key').value, base_url: document.getElementById('openai-url').value, model: document.getElementById('openai-model').value, max_tokens: parseInt(document.getElementById('openai-max-tokens').value) || 0}, mock: {enabled: true}},
     deep_read_prompt: document.getElementById('deep-read-prompt').value,
     chat_system_prompt: document.getElementById('chat-prompt').value,
     notifications: {
