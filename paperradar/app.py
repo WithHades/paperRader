@@ -536,7 +536,14 @@ def api_update_config(req: ConfigUpdate, user=Depends(require_user)):
     for key in ["llm", "notifications", "sources"]:
         if key in new:
             user_cfg[key] = new[key]
-            # Don't overwrite masked fields
+            # Strip whitespace from sensitive fields
+            if key == "llm":
+                for p in user_cfg[key]:
+                    if isinstance(user_cfg[key][p], dict):
+                        for k in ["api_key", "base_url", "model"]:
+                            if k in user_cfg[key][p] and isinstance(user_cfg[key][p][k], str):
+                                user_cfg[key][p][k] = user_cfg[key][p][k].strip()
+            # Remove masked API keys
             if key == "llm":
                 for p in user_cfg[key]:
                     if isinstance(user_cfg[key][p], dict):
