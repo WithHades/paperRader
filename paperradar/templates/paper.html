@@ -56,7 +56,7 @@
   /* Chat */
   .chat-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
   .chat-header { padding: 16px 20px; border-bottom: 1px solid var(--border); font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .chat-messages { padding: 20px; max-height: 500px; overflow-y: auto; }
+  .chat-messages { padding: 20px; max-height: 500px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) var(--surface); }
   .chat-msg { margin-bottom: 16px; display: flex; gap: 10px; }
   .chat-msg.user { flex-direction: row-reverse; }
   .chat-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8em; flex-shrink: 0; }
@@ -72,7 +72,7 @@
   .chat-bubble pre code { background: none; padding: 0; }
   .chat-empty { text-align: center; color: var(--text2); padding: 40px; font-size: 0.9em; }
   .chat-input-area { display: flex; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--border); }
-  .chat-input { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.9em; outline: none; resize: none; min-height: 40px; max-height: 120px; font-family: inherit; }
+  .chat-input { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.9em; outline: none; resize: none; min-height: 40px; max-height: 120px; font-family: inherit; scrollbar-width: thin; scrollbar-color: var(--border) var(--bg); }
   .chat-input:focus { border-color: var(--accent); }
   .chat-send { padding: 10px 20px; border-radius: 8px; border: none; background: var(--accent2); color: #fff; cursor: pointer; font-size: 0.9em; }
   .chat-send:hover { background: var(--accent); }
@@ -83,6 +83,13 @@
     .deep-read { padding: 20px; }
     .chat-bubble { max-width: 90%; }
   }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text2); }
+  * { scrollbar-width: thin; scrollbar-color: var(--border) var(--bg); }
 </style>
 </head>
 <body>

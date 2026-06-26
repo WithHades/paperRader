@@ -60,6 +60,13 @@
   .toast.error { border-color: var(--red); }
 
   .empty { text-align: center; padding: 40px; color: var(--text2); }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text2); }
+  * { scrollbar-width: thin; scrollbar-color: var(--border) var(--bg); }
 </style>
 </head>
 <body>
