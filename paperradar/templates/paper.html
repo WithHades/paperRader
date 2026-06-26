@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaperRadar - 精读</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #21262d;
+    --border: #30363d; --text: #e6edf3; --text2: #8b949e;
+    --accent: #58a6ff; --accent2: #388bfd; --green: #3fb950;
+    --red: #f85149; --orange: #d29922; --purple: #bc8cff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+  .container { max-width: 960px; margin: 0 auto; padding: 20px; }
+
+  /* Top bar */
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .topbar a { color: var(--accent); text-decoration: none; font-size: 0.9em; }
+  .topbar a:hover { text-decoration: underline; }
+  .topbar .sep { color: var(--text2); }
+
+  /* Paper header */
+  .paper-header { margin-bottom: 32px; }
+  .paper-header h1 { font-size: 1.5em; margin-bottom: 12px; line-height: 1.4; }
+  .paper-header .meta { color: var(--text2); font-size: 0.85em; display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; }
+  .paper-header .abstract { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-size: 0.9em; color: var(--text2); line-height: 1.7; }
+  .paper-header .abstract summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .paper-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .btn { padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-size: 0.85em; transition: all 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+  .btn:hover { background: var(--surface2); border-color: var(--accent); }
+  .btn-primary { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  .btn-primary:hover { background: var(--accent); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Deep read content */
+  .deep-read { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 32px; margin-bottom: 32px; min-height: 200px; }
+  .deep-read section { margin-bottom: 24px; }
+  .deep-read h2 { font-size: 1.2em; color: var(--accent); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .deep-read p { margin-bottom: 12px; color: var(--text); }
+  .deep-read ul, .deep-read ol { margin-left: 20px; margin-bottom: 12px; }
+  .deep-read li { margin-bottom: 6px; color: var(--text); }
+  .deep-read code { background: var(--surface2); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .deep-read pre { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 16px; overflow-x: auto; margin-bottom: 12px; }
+  .deep-read pre code { background: none; padding: 0; }
+  .deep-read blockquote { border-left: 3px solid var(--accent); padding-left: 16px; color: var(--text2); margin-bottom: 12px; }
+  .deep-read table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  .deep-read th, .deep-read td { padding: 8px 12px; border: 1px solid var(--border); text-align: left; }
+  .deep-read th { background: var(--surface2); }
+
+  .generating { text-align: center; padding: 60px; color: var(--text2); }
+  .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Chat */
+  .chat-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .chat-header { padding: 16px 20px; border-bottom: 1px solid var(--border); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .chat-messages { padding: 20px; max-height: 500px; overflow-y: auto; }
+  .chat-msg { margin-bottom: 16px; display: flex; gap: 10px; }
+  .chat-msg.user { flex-direction: row-reverse; }
+  .chat-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8em; flex-shrink: 0; }
+  .chat-msg.user .chat-avatar { background: var(--accent2); }
+  .chat-msg.assistant .chat-avatar { background: var(--purple); }
+  .chat-bubble { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 0.9em; line-height: 1.6; }
+  .chat-msg.user .chat-bubble { background: var(--accent2); color: #fff; border-bottom-right-radius: 4px; }
+  .chat-msg.assistant .chat-bubble { background: var(--surface2); color: var(--text); border-bottom-left-radius: 4px; }
+  .chat-bubble p { margin-bottom: 8px; }
+  .chat-bubble p:last-child { margin-bottom: 0; }
+  .chat-bubble code { background: rgba(0,0,0,0.3); padding: 1px 4px; border-radius: 3px; font-size: 0.85em; }
+  .chat-bubble pre { background: rgba(0,0,0,0.3); padding: 8px; border-radius: 4px; overflow-x: auto; margin: 8px 0; }
+  .chat-bubble pre code { background: none; padding: 0; }
+  .chat-empty { text-align: center; color: var(--text2); padding: 40px; font-size: 0.9em; }
+  .chat-input-area { display: flex; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--border); }
+  .chat-input { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.9em; outline: none; resize: none; min-height: 40px; max-height: 120px; font-family: inherit; }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-send { padding: 10px 20px; border-radius: 8px; border: none; background: var(--accent2); color: #fff; cursor: pointer; font-size: 0.9em; }
+  .chat-send:hover { background: var(--accent); }
+  .chat-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  @media (max-width: 640px) {
+    .container { padding: 12px; }
+    .deep-read { padding: 20px; }
+    .chat-bubble { max-width: 90%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <a href="/">📡 PaperRadar</a>
+    <span class="sep">›</span>
+    <span id="paper-title-top">加载中...</span>
+  </div>
+
+  <!-- Paper Header -->
+  <div class="paper-header" id="paper-header">
+    <h1 id="title">加载中...</h1>
+    <div class="meta" id="meta"></div>
+    <details class="abstract">
+      <summary>查看摘要</summary>
+      <p id="abstract" style="margin-top:12px"></p>
+    </details>
+    <div class="paper-actions">
+      <button class="btn btn-primary" id="genBtn" onclick="generateDeepRead()">🤖 生成精读</button>
+      <a class="btn" id="pdfLink" href="#" target="_blank">📄 PDF</a>
+      <a class="btn" id="arxivLink" href="#" target="_blank">🔗 arXiv</a>
+    </div>
+  </div>
+
+  <!-- Deep Read Content -->
+  <div class="deep-read" id="deep-read">
+    <div class="generating" id="dr-placeholder">
+      <p>点击上方 "🤖 生成精读" 按钮，AI 将为你生成详细的论文精读笔记</p>
+    </div>
+  </div>
+
+  <!-- Chat Section -->
+  <div class="chat-section">
+    <div class="chat-header">💬 论文问答</div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="chat-empty">有任何关于这篇论文的问题，随时问我</div>
+    </div>
+    <div class="chat-input-area">
+      <textarea class="chat-input" id="chat-input" placeholder="输入问题... (Enter 发送, Shift+Enter 换行)" rows="1"></textarea>
+      <button class="chat-send" id="chat-send" onclick="sendChat()">发送</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 从 URL 获取 arxiv_id
+const pathParts = window.location.pathname.split('/');
+const arxivId = pathParts[pathParts.length - 1];
+
+let paperData = null;
+let chatHistory = [];
+
+// 简易 markdown -> HTML
+function md2html(md) {
+  if (!md) return '';
+  let h = md
+    .replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^### (.+)$/gm, '<h4>$1</h4>')
+    .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+  if (!h.startsWith('<')) h = '<p>' + h;
+  if (!h.endsWith('>')) h += '</p>';
+  return h;
+}
+
+// Load paper data
+async function loadPaper() {
+  try {
+    const r = await fetch(`/api/papers/${arxivId}`);
+    if (!r.ok) { document.getElementById('title').textContent = '论文未找到'; return; }
+    paperData = await r.json();
+
+    document.title = `PaperRadar - ${paperData.title}`;
+    document.getElementById('title').textContent = paperData.title;
+    document.getElementById('paper-title-top').textContent = paperData.title.length > 60 ?
+      paperData.title.substring(0, 60) + '...' : paperData.title;
+
+    const authors = (paperData.authors || '').split(',');
+    document.getElementById('meta').innerHTML = `
+      <span>📅 ${paperData.published_date || 'N/A'}</span>
+      <span>👤 ${authors.slice(0, 4).join(', ')}${authors.length > 4 ? ' 等' : ''}</span>
+      ${(paperData.citation_count || 0) > 0 ? `<span>📊 ${paperData.citation_count} 引用</span>` : ''}
+      <span>🏷️ ${(paperData.tags || '').split(',').slice(0, 5).join(', ')}</span>
+    `;
+    document.getElementById('abstract').textContent = paperData.abstract;
+    document.getElementById('pdfLink').href = paperData.pdf_url || '#';
+    document.getElementById('arxivLink').href = paperData.url || '#';
+
+    // 如果已有精读内容，直接展示
+    if (paperData.deep_read_html) {
+      document.getElementById('deep-read').innerHTML = paperData.deep_read_html;
+      document.getElementById('genBtn').textContent = '🔄 重新生成';
+    }
+
+    // 加载聊天历史
+    loadChatHistory();
+  } catch(e) {
+    document.getElementById('title').textContent = '加载失败: ' + e.message;
+  }
+}
+
+// Generate deep read
+async function generateDeepRead() {
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 生成中 (可能需要 30-60 秒)...';
+
+  document.getElementById('deep-read').innerHTML = '<div class="generating"><span class="spinner"></span>AI 正在阅读论文并生成精读笔记，请稍候...</div>';
+
+  try {
+    const r = await fetch(`/api/papers/${arxivId}/deep-read`, { method: 'POST' });
+    const d = await r.json();
+    document.getElementById('deep-read').innerHTML = d.html;
+    btn.textContent = '🔄 重新生成';
+  } catch(e) {
+    document.getElementById('deep-read').innerHTML = `<div class="generating" style="color:var(--red)">生成失败: ${e.message}</div>`;
+    btn.textContent = '🤖 生成精读';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Chat
+async function loadChatHistory() {
+  try {
+    const r = await fetch(`/api/papers/${arxivId}/chat`);
+    const d = await r.json();
+    chatHistory = d.messages || [];
+    if (chatHistory.length > 0) renderChat();
+  } catch(e) {}
+}
+
+function renderChat() {
+  const el = document.getElementById('chat-messages');
+  if (chatHistory.length === 0) {
+    el.innerHTML = '<div class="chat-empty">有任何关于这篇论文的问题，随时问我</div>';
+    return;
+  }
+  el.innerHTML = chatHistory.map(m => `
+    <div class="chat-msg ${m.role}">
+      <div class="chat-avatar">${m.role === 'user' ? '你' : 'AI'}</div>
+      <div class="chat-bubble">${md2html(m.content)}</div>
+    </div>
+  `).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  chatHistory.push({ role: 'user', content: msg });
+  renderChat();
+
+  const sendBtn = document.getElementById('chat-send');
+  sendBtn.disabled = true;
+  sendBtn.textContent = '思考中...';
+
+  // 临时显示 "思考中"
+  const el = document.getElementById('chat-messages');
+  el.innerHTML += '<div class="chat-msg assistant" id="thinking"><div class="chat-avatar">AI</div><div class="chat-bubble"><span class="spinner"></span> 思考中...</div></div>';
+  el.scrollTop = el.scrollHeight;
+
+  try {
+    const r = await fetch(`/api/papers/${arxivId}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg }),
+    });
+    const d = await r.json();
+    // 移除思考中, 加入真实回复
+    const thinking = document.getElementById('thinking');
+    if (thinking) thinking.remove();
+    chatHistory.push({ role: 'assistant', content: d.reply });
+    renderChat();
+  } catch(e) {
+    const thinking = document.getElementById('thinking');
+    if (thinking) thinking.remove();
+    chatHistory.push({ role: 'assistant', content: '抱歉，回复失败: ' + e.message });
+    renderChat();
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = '发送';
+  }
+}
+
+// Textarea auto-resize + Enter to send
+document.getElementById('chat-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+document.getElementById('chat-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+loadPaper();
+
+// 检查登录状态 + 用户菜单
+(async () => {
+  try {
+    const r = await fetch('/api/auth/me');
+    if (r.status === 401) { window.location.href = '/login'; return; }
+    const u = await r.json();
+    const name = u.display_name || u.username;
+    if (u.is_admin) { const al = document.getElementById('admin-link'); if(al) al.style.display = 'block'; }
+    const topbar = document.querySelector('.topbar');
+    if (topbar) {
+      const userMenu = document.createElement('div');
+      userMenu.style.cssText = 'margin-left:auto;position:relative;display:inline-block';
+      userMenu.innerHTML = `
+        <span id="user-btn" style="font-size:0.85em;color:var(--text);cursor:pointer;padding:4px 10px;border-radius:6px;border:1px solid var(--border);user-select:none">👤 ${name} ▾</span>
+        <div id="user-dropdown" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px;min-width:120px;z-index:50;box-shadow:0 4px 12px rgba(0,0,0,0.3)">
+          <a href="/" style="display:block;padding:8px 12px;color:var(--text);cursor:pointer;border-radius:4px;font-size:0.85em;text-decoration:none" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">🏠 首页</a>
+          <a href="/settings" style="display:block;padding:8px 12px;color:var(--text);cursor:pointer;border-radius:4px;font-size:0.85em;text-decoration:none" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">⚙️ 设置</a>
+          <a href="/admin" id="admin-link" style="display:none;padding:8px 12px;color:var(--purple);cursor:pointer;border-radius:4px;font-size:0.85em;text-decoration:none" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">👥 用户管理</a>
+          <a onclick="doLogout()" style="display:block;padding:8px 12px;color:var(--text);cursor:pointer;border-radius:4px;font-size:0.85em;text-decoration:none" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">🚪 退出登录</a>
+        </div>
+      `;
+      topbar.appendChild(userMenu);
+      document.getElementById('user-btn').onclick = (e) => { e.stopPropagation(); const dd = document.getElementById('user-dropdown'); dd.style.display = dd.style.display==='none'?'block':'none'; };
+      document.addEventListener('click', () => { document.getElementById('user-dropdown').style.display = 'none'; });
+    }
+  } catch(e) { window.location.href = '/login'; }
+})();
+
+async function doLogout() {
+  await fetch('/api/auth/logout', {method:'POST'});
+  window.location.href = '/login';
+}
+</script>
+</body>
+</html>

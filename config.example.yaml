@@ -1,0 +1,25 @@
+# PaperRadar 配置文件
+# 复制此文件为 config.yaml 并填入你的配置
+
+server:
+  host: "0.0.0.0"
+  port: 8765
+
+# 以下配置仅为全局默认值
+# 每个用户可在 Web 界面独立配置
+llm:
+  provider: mock  # mock / openai
+  openai:
+    api_key: ""
+    base_url: ""
+    model: ""
+  mock:
+    enabled: true
+
+search_queries:
+  - "GPU+kernel+fusion+compiler"
+  - "Triton+language+GPU+programming"
+  - "tile+programming+GPU"
+
+max_papers_per_query: 10
+min_relevance_score: 2

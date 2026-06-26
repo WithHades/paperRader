@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaperRadar - 设置</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #21262d;
+    --border: #30363d; --text: #e6edf3; --text2: #8b949e;
+    --accent: #58a6ff; --accent2: #388bfd; --green: #3fb950;
+    --red: #f85149; --orange: #d29922; --purple: #bc8cff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .container { max-width: 860px; margin: 0 auto; padding: 20px; }
+
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .topbar a { color: var(--accent); text-decoration: none; font-size: 0.9em; }
+  .topbar a:hover { text-decoration: underline; }
+  .topbar .sep { color: var(--text2); }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 0; border-bottom: 1px solid var(--border); }
+  .tab { padding: 10px 20px; cursor: pointer; font-size: 0.9em; color: var(--text2); border-bottom: 2px solid transparent; transition: all 0.15s; user-select: none; display: flex; align-items: center; gap: 6px; }
+  .tab:hover { color: var(--text); background: var(--surface2); border-radius: 6px 6px 0 0; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-panel { display: none; background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 12px 12px; padding: 24px; }
+  .tab-panel.active { display: block; }
+
+  h3 { font-size: 1em; color: var(--text); margin-bottom: 12px; margin-top: 20px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3:first-child { margin-top: 0; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 0.85em; color: var(--text2); margin-bottom: 6px; font-weight: 500; }
+  .form-group .hint { font-size: 0.75em; color: var(--text2); margin-top: 4px; }
+  input[type="text"], input[type="password"], input[type="time"], select, textarea {
+    width: 100%; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 0.9em; outline: none; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+
+  .keywords-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .kw-tag { padding: 4px 10px; border-radius: 20px; background: var(--surface2); color: var(--accent); font-size: 0.8em; display: flex; align-items: center; gap: 6px; }
+  .kw-tag .remove { cursor: pointer; color: var(--red); font-weight: bold; }
+  .kw-tag .remove:hover { color: #fff; }
+  .kw-add { display: flex; gap: 8px; }
+  .kw-add input { flex: 1; }
+
+  .btn { padding: 10px 20px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-size: 0.9em; transition: all 0.15s; }
+  .btn:hover { background: var(--surface2); border-color: var(--accent); }
+  .btn-primary { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  .btn-sm { padding: 6px 14px; font-size: 0.8em; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .actions { display: flex; gap: 12px; justify-content: flex-end; padding-top: 20px; }
+
+  .source-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  .source-header { display: flex; align-items: center; justify-content: space-between; }
+  .source-header h4 { font-size: 0.95em; display: flex; align-items: center; gap: 8px; }
+  .source-header .desc { font-size: 0.8em; color: var(--text2); }
+  .source-body { margin-top: 12px; display: none; }
+  .source-body.active { display: block; }
+
+  .channel-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  .channel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .channel-header h4 { font-size: 0.95em; display: flex; align-items: center; gap: 6px; }
+  .channel-body { display: none; }
+  .channel-body.active { display: block; }
+
+  .toggle { position: relative; width: 44px; height: 24px; cursor: pointer; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle .slider { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--surface2); border-radius: 12px; transition: 0.2s; }
+  .toggle .slider:before { content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: var(--text2); border-radius: 50%; transition: 0.2s; }
+  .toggle input:checked + .slider { background: var(--accent2); }
+  .toggle input:checked + .slider:before { transform: translateX(20px); background: #fff; }
+
+  .status-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.7em; }
+  .status-ok { background: #3fb95020; color: var(--green); border: 1px solid var(--green); }
+
+  .provider-select { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .provider-opt { padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; font-size: 0.85em; transition: all 0.15s; }
+  .provider-opt.active { border-color: var(--accent); background: var(--accent2); color: #fff; }
+  .provider-opt:hover { border-color: var(--accent); }
+  .provider-config { display: none; }
+  .provider-config.active { display: block; }
+
+  .toast { position: fixed; bottom: 20px; right: 20px; background: var(--surface); border: 1px solid var(--accent); color: var(--text); padding: 12px 20px; border-radius: 8px; font-size: 0.85em; z-index: 100; transform: translateY(100px); opacity: 0; transition: all 0.3s; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { border-color: var(--red); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar">
+    <a href="/">📡 PaperRadar</a>
+    <span class="sep">›</span>
+    <span>设置</span>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('llm')">🤖 大模型</div>
+    <div class="tab" onclick="switchTab('sources')">🔍 搜索源</div>
+    <div class="tab" onclick="switchTab('notify')">📨 通知推送</div>
+    <div class="tab" onclick="switchTab('prompt')">✨ 生成模板</div>
+  </div>
+
+  <!-- Tab 1: LLM -->
+  <div class="tab-panel active" id="panel-llm">
+    <div class="provider-select">
+      <div class="provider-opt" data-provider="mock" onclick="selectProvider('mock')">Mock (离线)</div>
+      <div class="provider-opt" data-provider="openai" onclick="selectProvider('openai')">OpenAI 兼容</div>
+    </div>
+    <div class="provider-config" id="cfg-mock">
+      <p style="color:var(--text2);font-size:0.85em">Mock 模式不调用 LLM，用模板生成摘要。适合初次体验。</p>
+    </div>
+    <div class="provider-config" id="cfg-openai">
+      <div class="form-group">
+        <label>API Key</label>
+        <input type="password" id="openai-key" placeholder="sk-...">
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label>Base URL</label>
+          <input type="text" id="openai-url" placeholder="https://api.openai.com/v1">
+          <div class="hint">兼容 OpenAI API 的自定义 endpoint</div>
+        </div>
+        <div class="form-group">
+          <label>模型</label>
+          <input type="text" id="openai-model" placeholder="gpt-4o-mini">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: 搜索源 -->
+  <div class="tab-panel" id="panel-sources">
+    <!-- arXiv -->
+    <div class="source-card">
+      <div class="source-header">
+        <div><h4>📄 arXiv 论文</h4><span class="desc">学术论文，按关键词匹配最新提交</span></div>
+        <label class="toggle"><input type="checkbox" id="src-arxiv" checked onchange="toggleSource('arxiv')"><span class="slider"></span></label>
+      </div>
+      <div class="source-body active" id="src-arxiv-body">
+        <div class="form-group" style="margin-top:12px">
+          <label>搜索关键词</label>
+          <div class="keywords-list" id="kw-list"></div>
+          <div class="kw-add">
+            <input type="text" id="kw-input" placeholder="例如: Triton+GPU+compiler" onkeydown="if(event.key==='Enter'){addKeyword();event.preventDefault()}">
+            <button class="btn btn-sm" onclick="addKeyword()">+ 添加</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GitHub -->
+    <div class="source-card">
+      <div class="source-header">
+        <div><h4>🐙 GitHub 仓库</h4><span class="desc">追踪相关开源项目更新</span></div>
+        <label class="toggle"><input type="checkbox" id="src-github" onchange="toggleSource('github')"><span class="slider"></span></label>
+      </div>
+      <div class="source-body" id="src-github-body">
+        <div class="form-group" style="margin-top:12px">
+          <label>搜索词</label>
+          <div class="keywords-list" id="gh-kw-list"></div>
+          <div class="kw-add">
+            <input type="text" id="gh-kw-input" placeholder="例如: triton compiler" onkeydown="if(event.key==='Enter'){addGhKeyword();event.preventDefault()}">
+            <button class="btn btn-sm" onclick="addGhKeyword()">+ 添加</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HuggingFace -->
+    <div class="source-card">
+      <div class="source-header">
+        <div><h4>🤗 HuggingFace</h4><span class="desc">追踪新模型、数据集</span></div>
+        <label class="toggle"><input type="checkbox" id="src-huggingface" onchange="toggleSource('huggingface')"><span class="slider"></span></label>
+      </div>
+      <div class="source-body" id="src-huggingface-body">
+        <div class="form-group" style="margin-top:12px">
+          <label>搜索词</label>
+          <div class="keywords-list" id="hf-kw-list"></div>
+          <div class="kw-add">
+            <input type="text" id="hf-kw-input" placeholder="例如: kernel, triton" onkeydown="if(event.key==='Enter'){addHfKeyword();event.preventDefault()}">
+            <button class="btn btn-sm" onclick="addHfKeyword()">+ 添加</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HackerNews -->
+    <div class="source-card">
+      <div class="source-header">
+        <div><h4>🟠 HackerNews</h4><span class="desc">技术社区热门讨论、Show HN 项目</span></div>
+        <label class="toggle"><input type="checkbox" id="src-hackernews" onchange="toggleSource('hackernews')"><span class="slider"></span></label>
+      </div>
+      <div class="source-body" id="src-hackernews-body">
+        <div class="form-group" style="margin-top:12px">
+          <label>搜索词</label>
+          <div class="keywords-list" id="hn-kw-list"></div>
+          <div class="kw-add">
+            <input type="text" id="hn-kw-input" placeholder="例如: GPU compiler" onkeydown="if(event.key==='Enter'){addHnKeyword();event.preventDefault()}">
+            <button class="btn btn-sm" onclick="addHnKeyword()">+ 添加</button>
+          </div>
+          <div class="hint">通过 Algolia HN Search API 搜索</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RSS -->
+    <div class="source-card">
+      <div class="source-header">
+        <div><h4>📡 RSS / Atom 订阅</h4><span class="desc">订阅技术博客、研究组动态</span></div>
+        <label class="toggle"><input type="checkbox" id="src-rss" onchange="toggleSource('rss')"><span class="slider"></span></label>
+      </div>
+      <div class="source-body" id="src-rss-body">
+        <div class="form-group" style="margin-top:12px">
+          <label>RSS 源列表</label>
+          <div id="rss-feed-list" style="margin-bottom:12px"></div>
+          <div class="row" style="gap:8px">
+            <input type="text" id="rss-name" placeholder="名称 (如: OpenAI Blog)" style="flex:1">
+            <input type="text" id="rss-url" placeholder="RSS URL" style="flex:2">
+            <button class="btn btn-sm" onclick="addRssFeed()">+ 添加</button>
+          </div>
+          <div class="hint" style="margin-top:8px">支持 RSS 2.0 和 Atom 格式，如 OpenAI Blog、Google AI Blog 等</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 3: 通知推送 -->
+  <div class="tab-panel" id="panel-notify">
+    <div class="row" style="margin-bottom:20px">
+      <div class="form-group">
+        <label>推送时间</label>
+        <input type="time" id="notif-time" value="09:00">
+      </div>
+      <div class="form-group">
+        <label>仪表盘地址</label>
+        <input type="text" id="notif-dashboard" placeholder="http://192.168.1.100:8765">
+        <div class="hint">推文中 "查看完整列表" 的链接</div>
+      </div>
+    </div>
+
+    <!-- 飞书 -->
+    <div class="channel-card">
+      <div class="channel-header">
+        <h4>🐦 飞书</h4>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="status-badge" id="feishu-status">未配置</span>
+          <label class="toggle"><input type="checkbox" id="feishu-enabled" onchange="toggleChannel('feishu')"><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="channel-body" id="feishu-body">
+        <div class="form-group">
+          <label>Webhook URL</label>
+          <input type="password" id="feishu-webhook" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/xxx">
+          <div class="hint">飞书群 → 设置 → 群机器人 → 添加自定义机器人 → 复制 webhook</div>
+        </div>
+        <button class="btn btn-sm" onclick="testNotify('feishu')">📤 测试发送</button>
+      </div>
+    </div>
+
+    <!-- 企业微信 -->
+    <div class="channel-card">
+      <div class="channel-header">
+        <h4>💬 企业微信</h4>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="status-badge" id="wecom-status">未配置</span>
+          <label class="toggle"><input type="checkbox" id="wecom-enabled" onchange="toggleChannel('wecom')"><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="channel-body" id="wecom-body">
+        <div class="form-group">
+          <label>Webhook URL</label>
+          <input type="password" id="wecom-webhook" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx">
+          <div class="hint">企微群 → 右上角 ··· → 群机器人 → 添加 → 复制 webhook</div>
+        </div>
+        <button class="btn btn-sm" onclick="testNotify('wecom')">📤 测试发送</button>
+      </div>
+    </div>
+
+    <!-- 微信个人 claw -->
+    <div class="channel-card">
+      <div class="channel-header">
+        <h4>🐾 微信个人 (claw)</h4>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="status-badge" id="claw-status">未配置</span>
+          <label class="toggle"><input type="checkbox" id="claw-enabled" onchange="toggleChannel('claw')"><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="channel-body" id="claw-body">
+        <div class="form-group">
+          <label>API 地址</label>
+          <input type="text" id="claw-api" placeholder="http://localhost:8080/api/send">
+          <div class="hint">微信机器人框架的发送消息 API 地址</div>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label>接收人 (微信ID或群名)</label>
+            <input type="text" id="claw-to" placeholder="wxid_xxx 或 群名">
+          </div>
+          <div class="form-group">
+            <label>Token (可选)</label>
+            <input type="password" id="claw-token" placeholder="如需认证填 token">
+          </div>
+        </div>
+        <button class="btn btn-sm" onclick="testNotify('claw')">📤 测试发送</button>
+      </div>
+    </div>
+
+    <!-- Server酱 -->
+    <div class="channel-card">
+      <div class="channel-header">
+        <h4>📱 个人微信 (Server酱)</h4>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="status-badge" id="serverchan-status">未配置</span>
+          <label class="toggle"><input type="checkbox" id="serverchan-enabled" onchange="toggleChannel('serverchan')"><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="channel-body" id="serverchan-body">
+        <div class="form-group">
+          <label>SendKey</label>
+          <input type="password" id="serverchan-sendkey" placeholder="SCTxxx">
+          <div class="hint">访问 <a href="https://sct.ftqq.com/" target="_blank" style="color:var(--accent)">sct.ftqq.com</a> 获取，扫码绑定公众号接收推送</div>
+        </div>
+        <button class="btn btn-sm" onclick="testNotify('serverchan')">📤 测试发送</button>
+      </div>
+    </div>
+
+    <!-- 消息模板 -->
+    <h3 style="margin-top:24px">📝 推送消息模板</h3>
+    <p style="font-size:0.85em;color:var(--text2);margin-bottom:12px">自定义推文格式。可用变量:</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+      <span class="kw-tag">{time} 当前时间</span>
+      <span class="kw-tag">{date} 日期</span>
+      <span class="kw-tag">{count} 论文数</span>
+      <span class="kw-tag">{high_count} 高相关数</span>
+      <span class="kw-tag">{papers} 论文列表</span>
+      <span class="kw-tag">{dashboard} 仪表盘链接</span>
+    </div>
+    <div class="form-group">
+      <label>整体模板</label>
+      <textarea id="notif-template" rows="6" style="font-family:monospace;font-size:0.85em"></textarea>
+    </div>
+    <div class="form-group">
+      <label>单篇论文模板</label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        <span class="kw-tag">{index} 序号</span>
+        <span class="kw-tag">{fire} 图标</span>
+        <span class="kw-tag">{title} 标题</span>
+        <span class="kw-tag">{stars} 星级</span>
+        <span class="kw-tag">{relevance} 分数</span>
+        <span class="kw-tag">{summary} 摘要</span>
+        <span class="kw-tag">{link} 论文链接</span>
+        <span class="kw-tag">{view} 精读页链接</span>
+        <span class="kw-tag">{deep_read} 精读内容</span>
+      </div>
+      <textarea id="notif-paper-template" rows="4" style="font-family:monospace;font-size:0.85em"></textarea>
+    </div>
+  </div>
+
+  <!-- Tab 4: 生成模板 -->
+  <div class="tab-panel" id="panel-prompt">
+    <div class="form-group">
+      <label>📝 精读笔记模板</label>
+      <div class="hint" style="margin-bottom:8px">控制精读笔记的内容结构和风格。可用变量: {title}, {authors}, {abstract}</div>
+      <textarea id="deep-read-prompt" rows="12"></textarea>
+    </div>
+    <div class="form-group">
+      <label>💬 论文问答角色设定</label>
+      <div class="hint" style="margin-bottom:8px">论文精读页底部聊天框的 AI 角色</div>
+      <textarea id="chat-prompt" rows="5"></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" onclick="window.location.href='/'">取消</button>
+    <button class="btn btn-primary" id="saveBtn" onclick="saveConfig()">💾 保存设置</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+function showToast(msg, isError) {
+  const t = document.getElementById('toast'); t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : ''); setTimeout(() => t.className = 'toast', 3000);
+}
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+function selectProvider(p) {
+  document.querySelectorAll('.provider-opt').forEach(el => el.classList.toggle('active', el.dataset.provider === p));
+  document.querySelectorAll('.provider-config').forEach(el => el.classList.toggle('active', el.id === 'cfg-' + p));
+}
+function toggleSource(name) {
+  const body = document.getElementById('src-' + name + '-body');
+  if (body) body.classList.toggle('active', document.getElementById('src-' + name).checked);
+}
+function toggleChannel(ch) {
+  document.getElementById(ch + '-body').classList.toggle('active', document.getElementById(ch + '-enabled').checked);
+}
+
+let keywords = [], ghKeywords = [], hfKeywords = [], hnKeywords = [], rssFeeds = [];
+
+function renderKwList(list, elId) {
+  document.getElementById(elId).innerHTML = list.map((kw, i) =>
+    `<span class="kw-tag">${kw.replace(/\+/g, ' ')}<span class="remove" onclick="removeKw('${elId}',${i})">×</span></span>`
+  ).join('');
+}
+function removeKw(elId, i) {
+  const map = {'kw-list': [keywords,'kw-list'], 'gh-kw-list': [ghKeywords,'gh-kw-list'], 'hf-kw-list': [hfKeywords,'hf-kw-list'], 'hn-kw-list': [hnKeywords,'hn-kw-list']};
+  const [arr, id] = map[elId]; arr.splice(i, 1); renderKwList(arr, id);
+}
+function addKeyword() { const el = document.getElementById('kw-input'); const v = el.value.trim().replace(/\s+/g,'+'); if (v && !keywords.includes(v)) { keywords.push(v); renderKwList(keywords,'kw-list'); } el.value = ''; }
+function addGhKeyword() { const el = document.getElementById('gh-kw-input'); const v = el.value.trim(); if (v && !ghKeywords.includes(v)) { ghKeywords.push(v); renderKwList(ghKeywords,'gh-kw-list'); } el.value = ''; }
+function addHfKeyword() { const el = document.getElementById('hf-kw-input'); const v = el.value.trim(); if (v && !hfKeywords.includes(v)) { hfKeywords.push(v); renderKwList(hfKeywords,'hf-kw-list'); } el.value = ''; }
+function addHnKeyword() { const el = document.getElementById('hn-kw-input'); const v = el.value.trim(); if (v && !hnKeywords.includes(v)) { hnKeywords.push(v); renderKwList(hnKeywords,'hn-kw-list'); } el.value = ''; }
+
+// RSS feeds
+function renderRssFeeds() {
+  document.getElementById('rss-feed-list').innerHTML = rssFeeds.map((f, i) =>
+    `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:6px 10px;background:var(--surface2);border-radius:6px;font-size:0.85em">
+      <span style="color:var(--accent);font-weight:500">${f.name}</span>
+      <span style="color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.url}</span>
+      <span style="cursor:pointer;color:var(--red);font-weight:bold" onclick="removeRssFeed(${i})">×</span>
+    </div>`
+  ).join('');
+}
+function addRssFeed() {
+  const nameEl = document.getElementById('rss-name');
+  const urlEl = document.getElementById('rss-url');
+  const name = nameEl.value.trim();
+  const url = urlEl.value.trim();
+  if (!url) return;
+  rssFeeds.push({name: name || url, url});
+  renderRssFeeds();
+  nameEl.value = ''; urlEl.value = '';
+}
+function removeRssFeed(i) { rssFeeds.splice(i, 1); renderRssFeeds(); }
+
+async function loadConfig() {
+  try {
+    const r = await fetch('/api/config'); const cfg = await r.json();
+    const llm = cfg.llm || {};
+    selectProvider(llm.provider || 'mock');
+    document.getElementById('openai-key').value = llm.openai?.api_key || '';
+    document.getElementById('openai-url').value = llm.openai?.base_url || '';
+    document.getElementById('openai-model').value = llm.openai?.model || '';
+
+    const sources = cfg.sources || {};
+    document.getElementById('src-arxiv').checked = sources.arxiv?.enabled !== false;
+    document.getElementById('src-github').checked = sources.github?.enabled || false;
+    document.getElementById('src-huggingface').checked = sources.huggingface?.enabled || false;
+    document.getElementById('src-hackernews').checked = sources.hackernews?.enabled || false;
+    document.getElementById('src-rss').checked = sources.rss?.enabled || false;
+    ['arxiv','github','huggingface','hackernews','rss'].forEach(s => toggleSource(s));
+
+    keywords = cfg.search_queries || []; renderKwList(keywords, 'kw-list');
+    ghKeywords = (cfg.github_queries||[]).map(q => typeof q==='string'?q:q.query||'').filter(Boolean); renderKwList(ghKeywords, 'gh-kw-list');
+    hfKeywords = (cfg.hf_queries||[]).map(q => typeof q==='string'?q:q.query||'').filter(Boolean); renderKwList(hfKeywords, 'hf-kw-list');
+    hnKeywords = (cfg.hn_queries||[]).filter(Boolean); renderKwList(hnKeywords, 'hn-kw-list');
+    rssFeeds = (cfg.rss_feeds||[]).map(f => typeof f==='string'?{name:f,url:f}:f); renderRssFeeds();
+
+    document.getElementById('deep-read-prompt').value = cfg.deep_read_prompt || '';
+    document.getElementById('chat-prompt').value = cfg.chat_system_prompt || '';
+
+    const notif = cfg.notifications || {};
+    document.getElementById('notif-time').value = notif.schedule_time || '09:00';
+    document.getElementById('notif-dashboard').value = notif.dashboard_url || '';
+    ['feishu','wecom','serverchan'].forEach(ch => {
+      const c = notif[ch] || {};
+      document.getElementById(ch+'-enabled').checked = c.enabled||false; toggleChannel(ch);
+      if (ch==='serverchan') document.getElementById(ch+'-sendkey').value = c.sendkey||'';
+      else document.getElementById(ch+'-webhook').value = c.webhook||'';
+    });
+    const clawCfg = notif.claw || {};
+    document.getElementById('claw-enabled').checked = clawCfg.enabled || false;
+    toggleChannel('claw');
+    document.getElementById('claw-api').value = clawCfg.api_url || '';
+    document.getElementById('claw-to').value = clawCfg.to || '';
+    document.getElementById('claw-token').value = clawCfg.token || '';
+
+    // 通知模板
+    document.getElementById('notif-template').value = notif.template || '';
+    document.getElementById('notif-paper-template').value = notif.paper_template || '';
+
+    loadNotifStatus();
+  } catch(e) { showToast('加载配置失败', true); }
+}
+
+async function loadNotifStatus() {
+  try {
+    const r = await fetch('/api/notifications/status'); const d = await r.json();
+    ['feishu','wecom','claw','serverchan'].forEach(ch => {
+      const el = document.getElementById(ch+'-status');
+      if (d[ch]?.configured) { el.textContent='已配置'; el.className='status-badge status-ok'; }
+      else { el.textContent='未配置'; el.className='status-badge'; }
+    });
+  } catch(e) {}
+}
+
+async function testNotify(channel) {
+  showToast(`正在测试 ${channel} 推送...`);
+  try {
+    const r = await fetch('/api/notifications/test', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({channel})});
+    const d = await r.json();
+    if (d.ok) showToast('✅ 测试消息发送成功!'); else showToast('❌ '+(d.error||'发送失败'), true);
+  } catch(e) { showToast('❌ '+e.message, true); }
+}
+
+async function saveConfig() {
+  const btn = document.getElementById('saveBtn'); btn.disabled=true; btn.textContent='⏳ 保存中...';
+  let provider = 'mock';
+  document.querySelectorAll('.provider-opt.active').forEach(el => provider = el.dataset.provider);
+  const cfg = {
+    sources: {
+      arxiv: {enabled: document.getElementById('src-arxiv').checked},
+      github: {enabled: document.getElementById('src-github').checked},
+      huggingface: {enabled: document.getElementById('src-huggingface').checked},
+      hackernews: {enabled: document.getElementById('src-hackernews').checked},
+      rss: {enabled: document.getElementById('src-rss').checked},
+    },
+    search_queries: keywords, github_queries: ghKeywords, hf_queries: hfKeywords, hn_queries: hnKeywords, rss_feeds: rssFeeds,
+    llm: {provider, openai: {api_key: document.getElementById('openai-key').value, base_url: document.getElementById('openai-url').value, model: document.getElementById('openai-model').value}, mock: {enabled: true}},
+    deep_read_prompt: document.getElementById('deep-read-prompt').value,
+    chat_system_prompt: document.getElementById('chat-prompt').value,
+    notifications: {
+      schedule_time: document.getElementById('notif-time').value,
+      dashboard_url: document.getElementById('notif-dashboard').value,
+      feishu: {enabled: document.getElementById('feishu-enabled').checked, webhook: document.getElementById('feishu-webhook').value},
+      wecom: {enabled: document.getElementById('wecom-enabled').checked, webhook: document.getElementById('wecom-webhook').value},
+      claw: {enabled: document.getElementById('claw-enabled').checked, api_url: document.getElementById('claw-api').value, to: document.getElementById('claw-to').value, token: document.getElementById('claw-token').value},
+      serverchan: {enabled: document.getElementById('serverchan-enabled').checked, sendkey: document.getElementById('serverchan-sendkey').value},
+      template: document.getElementById('notif-template').value,
+      paper_template: document.getElementById('notif-paper-template').value,
+    },
+  };
+  try {
+    const r = await fetch('/api/config', {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({config:cfg})});
+    const d = await r.json();
+    if (d.ok) { showToast('✅ 设置已保存'); loadNotifStatus(); } else showToast('保存失败', true);
+  } catch(e) { showToast('保存失败: '+e.message, true); }
+  finally { btn.disabled=false; btn.textContent='💾 保存设置'; }
+}
+
+loadConfig();
+
+// 检查登录状态 + 用户菜单
+(async () => {
+  try {
+    const r = await fetch('/api/auth/me');
+    if (r.status === 401) { window.location.href = '/login'; return; }
+    const u = await r.json();
+    const name = u.display_name || u.username;
+    if (u.is_admin) { const al = document.getElementById('admin-link'); if(al) al.style.display = 'block'; }
+    const topbar = document.querySelector('.topbar');
+    if (topbar) {
+      const userMenu = document.createElement('div');
+      userMenu.style.cssText = 'margin-left:auto;position:relative;display:inline-block';
+      userMenu.innerHTML = `
+        <span id="user-btn" style="font-size:0.85em;color:var(--text);cursor:pointer;padding:4px 10px;border-radius:6px;border:1px solid var(--border);user-select:none">👤 ${name} ▾</span>
+        <div id="user-dropdown" style="display:none;position:absolute;right:0;top:100%;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px;min-width:120px;z-index:50;box-shadow:0 4px 12px rgba(0,0,0,0.3)">
+          <a href="/" style="display:block;padding:8px 12px;color:var(--text);cursor:pointer;border-radius:4px;font-size:0.85em;text-decoration:none" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">🏠 首页</a>
+          <a href="/admin" id="admin-link" style="display:none;padding:8px 12px;color:var(--purple);cursor:pointer;border-radius:4px;font-size:0.85em;text-decoration:none" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">👥 用户管理</a>
+          <a onclick="doLogout()" style="display:block;padding:8px 12px;color:var(--text);cursor:pointer;border-radius:4px;font-size:0.85em;text-decoration:none" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">🚪 退出登录</a>
+        </div>
+      `;
+      topbar.appendChild(userMenu);
+      document.getElementById('user-btn').onclick = (e) => { e.stopPropagation(); const dd = document.getElementById('user-dropdown'); dd.style.display = dd.style.display==='none'?'block':'none'; };
+      document.addEventListener('click', () => { document.getElementById('user-dropdown').style.display = 'none'; });
+    }
+  } catch(e) { window.location.href = '/login'; }
+})();
+
+async function doLogout() {
+  await fetch('/api/auth/logout', {method:'POST'});
+  window.location.href = '/login';
+}
+</script>
+</body>
+</html>
